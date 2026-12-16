@@ -7,20 +7,25 @@ rule fastqc:
     threads: 1
     
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     params:
         path="pre-analysis/{sample}/fastqc/"
     shell:
         "fastqc {input.rawread} --threads {threads} -o {params.path}"
 
-rule assembleStats:   
+rule assembleStats:
+    input:
+        summaries = expand("pre-analysis/{sample}/bowtie2/unfiltered_aligned.txt", sample=Sample),
+        dup_files = expand("pre-analysis/{sample}/bowtie2/dupMetrics.tsv", sample=Sample),
+        rmdup_files = expand("pre-analysis/{sample}/bowtie2/dupMetricsFiltered.tsv", sample=Sample)
     output:
         "pre-analysis/alignment_stats.csv"
     params:
-        files = "pre-analysis/*",
-        dup_files = "pre-analysis/*/bowtie2/dupMetrics.tsv",
-        rmdup_files = "pre-analysis/*/bowtie2/dupMetricsFiltered.tsv"
+        samples = Sample
+
+    conda:
+        "../envs/r.yaml"
 
     script:
         "../scripts/bowtie_alignment_stats.R"

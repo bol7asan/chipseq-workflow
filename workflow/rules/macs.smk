@@ -1,15 +1,19 @@
 # ruleorder: macs_narrow > macs_broad
 rule macs_narrow:
     input:
-        "pre-analysis/{sample}/bowtie2/aligned.primary.rmdup.bam"
-    
+        treatment="pre-analysis/{sample}/bowtie2/aligned.primary.rmdup.bam",
+        control=control_bam,
+        blacklist=config["ref"]["blacklist"]
+
     output:
-        multiext("pre-analysis/{sample}/macs/narrow/NA_","peaks.narrowPeak","summits.bed","peaks.xls")
-    
+        multiext("pre-analysis/{sample}/macs/narrow/{sample}_","peaks.narrowPeak","summits.bed","peaks.xls","peaks.filtered.narrowPeak")
+
     params:
-        macs="callpeak -q 0.05 -f BAMPE -g hs -c pre-analysis/IgG/bowtie2/aligned.primary.rmdup.bam",
-        outdir="pre-analysis/{sample}/macs/narrow",
-        blacklist= config["ref"]["blacklist"]        
+        macs=lambda wc: "callpeak -q {} -f {} -g {}".format(
+            config["macs"]["narrow_cutoff"],
+            "BAMPE" if len(reads(wc.sample)) == 2 else "BAM",
+            config["macs"]["genome_size"]),
+        outdir="pre-analysis/{sample}/macs/narrow"
 
     threads: 6
 
@@ -18,28 +22,32 @@ rule macs_narrow:
 
 
     conda:
-        "macs3"
+        "../envs/macs3.yaml"
 
     shell:
         """
-        macs3 {params.macs}  -t {input} --outdir {params.outdir}  2> {log} 
-        sed -i -r '/(chrX|chrM|chrUn)/d' {params.outdir}/NA_peaks.narrowPeak
-        bedtools intersect -a {params.outdir}/NA_peaks.narrowPeak -b {params.blacklist} -v > {params.outdir}/NA_peaks.narrowPeakFiltered
+        macs3 {params.macs} -t {input.treatment} -c {input.control} -n {wildcards.sample} --outdir {params.outdir} 2> {log}
+        sed -i -r '/(chrX|chrM|chrUn)/d' {params.outdir}/{wildcards.sample}_peaks.narrowPeak
+        bedtools intersect -a {params.outdir}/{wildcards.sample}_peaks.narrowPeak -b {input.blacklist} -v > {params.outdir}/{wildcards.sample}_peaks.filtered.narrowPeak
         """
 
 
 
 rule macs_broad:
     input:
-        "pre-analysis/{sample}/bowtie2/aligned.primary.rmdup.bam"
+        treatment="pre-analysis/{sample}/bowtie2/aligned.primary.rmdup.bam",
+        control=control_bam,
+        blacklist=config["ref"]["blacklist"]
 
     output:
-        multiext("pre-analysis/{sample}/macs/broad/NA_","peaks.broadPeak","peaks.gappedPeak","peaks.xls")
+        multiext("pre-analysis/{sample}/macs/broad/{sample}_","peaks.broadPeak","peaks.gappedPeak","peaks.xls","peaks.filtered.broadPeak")
 
     params:
-        macs="callpeak --broad -g hs --broad-cutoff 0.1 -f BAMPE -c pre-analysis/IgG/bowtie2/aligned.primary.rmdup.bam",
-        outdir="pre-analysis/{sample}/macs/broad",
-        blacklist= config["ref"]["blacklist"]
+        macs=lambda wc: "callpeak --broad --broad-cutoff {} -f {} -g {}".format(
+            config["macs"]["broad_cutoff"],
+            "BAMPE" if len(reads(wc.sample)) == 2 else "BAM",
+            config["macs"]["genome_size"]),
+        outdir="pre-analysis/{sample}/macs/broad"
 
     threads: 6
 
@@ -47,39 +55,12 @@ rule macs_broad:
         "pre-analysis/{sample}/logs/macs3.log"
 
     conda:
-        "macs3"
+        "../envs/macs3.yaml"
 
     shell:
         """
-        macs3 {params.macs}  -t {input} --outdir {params.outdir}  2> {log}
-        sed -i -r '/(chrX|chrM|chrUn)/d' {params.outdir}/NA_peaks.broadPeak
-        bedtools intersect -a {params.outdir}/NA_peaks.broadPeak -b {params.blacklist} -v > {params.outdir}/NA_peaks.broadPeakFiltered
+        macs3 {params.macs} -t {input.treatment} -c {input.control} -n {wildcards.sample} --outdir {params.outdir} 2> {log}
+        sed -i -r '/(chrX|chrM|chrUn)/d' {params.outdir}/{wildcards.sample}_peaks.broadPeak
+        bedtools intersect -a {params.outdir}/{wildcards.sample}_peaks.broadPeak -b {input.blacklist} -v > {params.outdir}/{wildcards.sample}_peaks.filtered.broadPeak
 
         """
-
-#Automate mode (Narrow/Broad) selection based on Encode and our previous findings.
-def macs_output(Sample):
-    modes = []
-    for index,i in enumerate(set(Sample)):
-        if i == "igG":
-            pass
-        else:
-            for mark in config["macs"]["broad"]:
-                
-                if mark in i.upper():
-                    output = multiext(f"pre-analysis/{i}/macs/broad/NA_","peaks.broadPeak","peaks.gappedPeak","peaks.xls")
-                    mode = "broad"
-                    
-                    break
-                else:
-                    output =  multiext(f"pre-analysis/{i}/macs/narrow/NA_","peaks.narrowPeak","summits.bed","peaks.xls")
-                    mode = "narrow"
-            modes.append(output)
-            print(f"{i} is {mode}")
-    print(modes)
-    return(modes)
-
-
-
-
-

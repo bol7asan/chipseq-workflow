@@ -15,7 +15,7 @@ rule bamToBw_forward:
         "{sample}/logs/BigWig.log"
 
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         "bamCoverage {params.main} -bl {params.blacklist} -b {input} -o {output}  -p {threads} 2> {log} "
@@ -34,7 +34,7 @@ rule bamToBw_reverse:
         "{sample}/logs/BigWig.log"
 
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         "bamCoverage {params.main} -bl {params.blacklist} -b {input} -o {output}  -p {threads} 2> {log} "
@@ -54,20 +54,26 @@ rule bamToBw:
         "pre-analysis/{sample}/logs/BigWig.log"
 
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         "bamCoverage {params.main} -bl {params.blacklist} -b {input} -o {output}  -p {threads}  > {log} "
 
 #Create UCSC hub, dump to server.
-rule make_hub:   
+rule make_hub:
+    input:
+        expand("pre-analysis/ucsc/" + config["ref"]["build"] + "/{sample}.bw", sample=Sample)
     output:
         trackDb = "pre-analysis/ucsc/" + config["ref"]["build"] + "/" + "trackDb.txt",
         hub = "pre-analysis/ucsc/hub.txt",
         genomes = "pre-analysis/ucsc/genomes.txt"
     params:
         bwDir= "pre-analysis/ucsc/" + config["ref"]["build"],
-        build = config["ref"]["build"]
+        build = config["ref"]["build"],
+        email = config["hub"]["email"]
+
+    conda:
+        "../envs/python.yaml"
 
     script:
         "../scripts/make_trackDB.py"

@@ -1,4 +1,6 @@
 .gitignore
-resources
-results
+/resources
+/pre-analysis
+/data
+.snakemake
 *.
