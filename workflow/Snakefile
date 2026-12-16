@@ -1,7 +1,55 @@
 import os
 import glob
 
-configfile: "/media/asangani2/scripts/workflows/chipseq-workflow/config/config.yaml"
+import pandas as pd
+
+if not config:
+    configfile: "config/config.yaml"
+
+samples = pd.read_table(config["samples"], dtype=str).fillna("").set_index("sample", drop=False)
+Sample = list(samples["sample"])
+# Samples with no control are the IgG/input: aligned, but not peak called.
+ChIP = [s for s in Sample if samples.loc[s, "control"]]
+
+
+def reads(sample):
+    return ["R1", "R2"] if os.path.exists(f"data/{sample}_R2.fastq.gz") else ["R1"]
+
+
+def control_bam(wildcards):
+    control = samples.loc[wildcards.sample, "control"]
+    return f"pre-analysis/{control}/bowtie2/aligned.primary.rmdup.bam"
+
+
+def peak_mode(sample):
+    mark = samples.loc[sample, "mark"].upper()
+    if mark in [m.upper() for m in config["macs"]["broad"]]:
+        return "broad"
+    return "narrow"
+
+
+def fastqc_output():
+    out = []
+    for s in Sample:
+        out += expand("pre-analysis/{sample}/fastqc/{sample}_{read}_fastqc.{extension}",
+                      sample=s, read=reads(s), extension=["zip", "html"])
+    return out
+
+
+def macs_output():
+    out = []
+    for s in ChIP:
+        if peak_mode(s) == "broad":
+            out += multiext(f"pre-analysis/{s}/macs/broad/{s}_",
+                            "peaks.broadPeak", "peaks.gappedPeak", "peaks.xls",
+                            "peaks.filtered.broadPeak")
+        else:
+            out += multiext(f"pre-analysis/{s}/macs/narrow/{s}_",
+                            "peaks.narrowPeak", "summits.bed", "peaks.xls",
+                            "peaks.filtered.narrowPeak")
+    return out
+
+
 include: "rules/mapping.smk"
 include: "rules/qc.smk"
 include: "rules/filtering.smk"
@@ -12,21 +60,13 @@ include: "rules/macs.smk"
 ruleorder: fastqc > bowtie2_PE
 
 
-Sample,Read = glob_wildcards("data/{sample}_{read}.fastq.gz")
-
-AlignmentFiles = ["unfiltered_aligned.sam","Aligned.sortedByCoord.out.bam","unfiltered_aligned_stats.tsv","dupMetrics.tsv","dupMetricsFiltered.tsv","aligned_markDup.bam", "aligned.primary.rmdup.bam", "aligned.primary.rmdup.bam.bai"]
+AlignmentFiles = ["unfiltered_aligned.sam","Aligned.sortedByCoord.out.bam","unfiltered_aligned_stats.tsv","dupMetrics.tsv","dupMetricsFiltered.tsv","aligned_markDup.bam","aligned_markDupFiltered.bam", "aligned.primary.rmdup.bam", "aligned.primary.rmdup.bam.bai"]
 
 rule all:
     input:
-        expand("pre-analysis/{sample}/fastqc/{sample}_{read}_fastqc.{extension}", sample=Sample,read=Read,extension=["zip","html"]),
+        fastqc_output(),
         expand("pre-analysis/{sample}/bowtie2/{file}", sample=Sample, file = AlignmentFiles ),
         expand("pre-analysis/ucsc/" + config["ref"]["build"] + "/{sample}.bw", sample=Sample),
         expand("pre-analysis/ucsc/{file}",file= [config["ref"]["build"] + "/" + "trackDb.txt","genomes.txt","hub.txt"]),
-        "pre-analysis/alignment_stats.csv"
-        # expand("{sample}/bigWig/{sample}_{strand}.bw", sample = Sample, strand = ["forward","reverse"]),
-        # macs_output(Sample)
-        
-        
-
-
-
+        "pre-analysis/alignment_stats.csv",
+        macs_output()

@@ -9,7 +9,7 @@ rule markDup:
     threads: 4
 
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
     log:
         "pre-analysis/{sample}/logs/MarkDuplicates.log"
 
@@ -28,7 +28,7 @@ rule markDupFiltered:
     threads: 4
 
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
     log:
         "pre-analysis/{sample}/logs/MarkDuplicates.log"
 
@@ -46,7 +46,7 @@ rule samtools:
         bwa = "-M",
         index = config["ref"]["bowtie2"]
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         """
@@ -64,7 +64,7 @@ rule samToBamSorted:
     threads: 4
 
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         "samtools {params.samtools} -@ {threads}  -o {output.bamFile}  {input.samFile} "
@@ -81,7 +81,7 @@ rule filterBam:
     threads: 4
 
     conda:
-        "sambamba"
+        "../envs/sambamba.yaml"
 
     shell:
         """

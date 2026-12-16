@@ -16,7 +16,7 @@ rule bowtie2_PE:
         bowtie2 = "bowtie2 --local --no-mixed --no-discordant ",
         index = config["ref"]["bowtie2"]
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         """
@@ -37,7 +37,7 @@ rule bowtie2_SE:
         bowtie2 = "bowtie2 --no-mixed --no-discordant -p",
         index = config["ref"]["bowtie2"]
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         """
@@ -57,7 +57,7 @@ rule bwa:
         bwa = "-M",
         index = config["ref"]["bwa"]
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         """
@@ -87,7 +87,7 @@ rule STAR:
         index = config["ref"]["star"],
         outdir = "pre-analysis/{sample}/STAR/"
     conda:
-        "ngsmo"
+        "../envs/ngsmo.yaml"
 
     shell:
         """

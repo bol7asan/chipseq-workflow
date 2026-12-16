@@ -1,17 +1,21 @@
+samples: "config/samples.tsv"
+
 ref:
     #Ensemble species name
     species: homo_sapiens
     #Genome build
     build: "hg19"
     #Blaclisted regions that should be excluded from the analysis.
-    blacklist: "/media/asangani2/scripts/workflows/resources/hg19/hg19-blacklist.v2.bed"
+    blacklist: "resources/hg19/hg19-blacklist.v2.bed"
     #Genome bowtie2 index
-    bowtie2: "/media/asangani2/scripts/workflows/resources/hg19/BOWTIE/bowtie"
+    bowtie2: "resources/hg19/BOWTIE/bowtie"
     ##Genome bwa index
-    bwa: "/media/asangani2/scripts/workflows/resources/hg19/BWA/GRCh37.p13.genome.fa"
+    bwa: "resources/hg19/BWA/GRCh37.p13.genome.fa"
     ##Genome files of STAR
-    star: "/media/asangani2/scripts/workflows/resources/hg19/STAR"
+    star: "resources/hg19/STAR"
 macs:
+    #MACS3 effective genome size: hs, mm, ce, dm
+    genome_size: "hs"
     #Broad marks based on encode and literature
     broad: ["H3F3A", "H3K27ME3", "H3K36ME3","H3K36ME2", "H3K4ME1", "H3K79ME2", "H3K9ME1", "H3K9ME2", "H4K20ME1", "MED1", "BRD4"]
     #Narrow marks based on encode and literature
@@ -20,4 +24,6 @@ macs:
     broad_cutoff: 0.1
     #q-val threhold for narrow peak calling
     narrow_cutoff: 0.05
-
+hub:
+    #Contact address written into the UCSC hub
+    email: "you@example.org"

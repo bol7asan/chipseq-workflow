@@ -1,25 +1,21 @@
-library(optparse)
 library(scales)
 
 ##Initialize matrix
 mt <- matrix(ncol = 9, nrow = 0)
 
-#Parse file dirs from snakemake
-files <- Sys.glob(snakemake@params[[1]])
-dup_files <- Sys.glob(snakemake@params[[2]])
-rmdup_files <- Sys.glob(snakemake@params[[3]])
+#Files come from snakemake in sample order, so the three lists line up.
+samples <- unlist(snakemake@params[["samples"]])
+files <- unlist(snakemake@input[["summaries"]])
+dup_files <- unlist(snakemake@input[["dup_files"]])
+rmdup_files <- unlist(snakemake@input[["rmdup_files"]])
 
 
 
 for (i in 1:length(files)){
 
-  filename <- basename(files[i])
-  
-  if (filename != "ucsc") {
-    sample_name <- unlist(strsplit(filename,"_"))[[1]]
+    sample_name <- samples[i]
 
-    
-    text_file <- read.delim(paste0(files[i],"/bowtie2/unfiltered_aligned.txt") ,sep ="", header = F)
+    text_file <- read.delim(files[i] ,sep ="", header = F)
 
 
     seq_depth <- text_file[1,1]
@@ -40,14 +36,15 @@ for (i in 1:length(files)){
     data <- c(sample_name,seq_depth,mapped_frags,alignment_rate, read_pair_dups,percent_dup, surviving, final_alignment, per_removed)
     
     mt <- rbind(mt,data)
-  }
-  
+
 }
 
 df <- data.frame(mt)
 
 rownames(df) <- NULL
-colnames(df) <- c("Sample Name","Replicate","Sequencing Depth","Mapped Fragments", "Alignment Rate", "Read Pair Duplicates", "Percent Duplication","Primary Alignments", "Final Primary Alignment of Total Reads","Dropped Reads %")
+#One name per column: the old list had 10 names for 9 columns, which shifted
+#every label after the first.
+colnames(df) <- c("Sample Name","Sequencing Depth","Mapped Fragments", "Alignment Rate", "Read Pair Duplicates", "Percent Duplication","Primary Alignments", "Final Primary Alignment of Total Reads","Dropped Reads %")
 
 df$`Sample Name` <- as.factor(df$`Sample Name`)
 df$`Sequencing Depth` <- as.numeric(df$`Sequencing Depth`)

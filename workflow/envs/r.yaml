@@ -1,0 +1,6 @@
+name: r
+channels:
+  - conda-forge
+dependencies:
+  - r-base >=4.2
+  - r-scales >=1.2

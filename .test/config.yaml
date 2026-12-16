@@ -1,0 +1,18 @@
+#Configuration used by the CI dry-run.
+samples: "samples.tsv"
+
+ref:
+    species: homo_sapiens
+    build: "hg19"
+    blacklist: "resources/blacklist.bed"
+    bowtie2: "resources/index/bowtie"
+    bwa: "resources/index/genome.fa"
+    star: "resources/index/STAR"
+macs:
+    genome_size: "hs"
+    broad: ["H3K27ME3", "H3K36ME3", "H3K4ME1"]
+    narrow: ["H3K27AC", "H3K4ME3", "AR"]
+    broad_cutoff: 0.1
+    narrow_cutoff: 0.05
+hub:
+    email: "you@example.org"
